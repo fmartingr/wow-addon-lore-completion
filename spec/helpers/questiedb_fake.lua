@@ -18,7 +18,7 @@ local function serialize(map)
 end
 
 -- quests: { [id] = { name=, zoneOrSort=, ... } }
--- opts: npcs and objects ({ [id] = { name=, spawns= } }), contractOk (false fails the check), areaToMap ({ [areaID] = uiMapID }), zoneData (raw string override)
+-- opts: npcs and objects ({ [id] = { name=, spawns= } }), contractOk (false fails RequireContract and GetLibQuestieDB), areaToMap ({ [areaID] = uiMapID }), zoneData (raw string override)
 return function(quests, opts)
 	opts = opts or {}
 	local ids = {}
@@ -107,11 +107,20 @@ return function(quests, opts)
 			return { private = { areaIdToUiMapId = zoneData } }
 		end,
 	}
-	function fake.RequireContract()
+	function fake.RequireContract(contract, addonName)
+		fake.calls.RequireContract = { contract, addonName }
 		if opts.contractOk == false then
 			return false, "contract mismatch"
 		end
 		return true
+	end
+	-- Stands in for the global GetLibQuestieDB of contract 6 and later.
+	function fake.GetLibQuestieDB(contract, addonName)
+		fake.calls.GetLibQuestieDB = { contract, addonName }
+		if opts.contractOk == false then
+			return nil, "contract refused"
+		end
+		return fake
 	end
 	return fake
 end

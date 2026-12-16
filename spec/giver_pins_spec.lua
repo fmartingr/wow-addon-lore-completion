@@ -22,7 +22,7 @@ describe("GiverPins", function()
 			},
 		})
 		globals.OpenMapAPI = openMap
-		globals.LibQuestieDB, globals.QuestDB, globals.NpcDB, globals.ObjectDB = lib, lib.Quest, lib.Npc, lib.Object
+		globals.GetLibQuestieDB = lib.GetLibQuestieDB
 		globals.UnitLevel = function()
 			return 10
 		end

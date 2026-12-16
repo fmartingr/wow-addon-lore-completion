@@ -8,7 +8,7 @@ WoW addon for the **WoW Forever** client (patch 1.60.x). It shows how many quest
 
 ## Requirements
 
-- **QuestieDB** addon (contract version 4). It supplies all quest data at runtime. This repository contains no QuestieDB data.
+- **QuestieDB** addon. Version 1.1.12 or later (contract 6) is recommended. An older release with contract 4 or 5 also works. It supplies all quest data at runtime. This repository contains no QuestieDB data.
 
 ## Counting rules
 

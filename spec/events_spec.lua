@@ -103,6 +103,22 @@ describe("Events", function()
 		loader.G.LoreCompletionDB, loader.G.LoreCompletionCharDB = nil, nil
 	end)
 
+	it("QUEST_TURNED_IN refreshes even when the zone note fails", function()
+		local lib = fake({ [1] = { name = "K", zoneOrSort = 1 } }, { areaToMap = { [1] = 10 } })
+		loader.G.LoreCompletionDB, loader.G.LoreCompletionCharDB = nil, nil
+		ns.Init.OnLoad(newEnv(lib, { print = _G.print }))
+		ns.ZoneMemory.OnTurnedIn = function()
+			error("boom")
+		end
+		local refreshed = 0
+		ns.OnRefresh(function()
+			refreshed = refreshed + 1
+		end)
+		frame:Fire("QUEST_TURNED_IN", 1)
+		assert.equals(1, refreshed)
+		loader.G.LoreCompletionDB, loader.G.LoreCompletionCharDB = nil, nil
+	end)
+
 	it("PLAYER_LEVEL_UP stores the new level and refreshes", function()
 		loader.G.LoreCompletionDB, loader.G.LoreCompletionCharDB = nil, nil
 		ns.Init.OnLoad(newEnv(fake({}), { print = _G.print }))
