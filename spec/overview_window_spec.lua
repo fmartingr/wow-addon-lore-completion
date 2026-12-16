@@ -164,4 +164,47 @@ describe("OverviewWindow", function()
 		ns.RunRefresh()
 		assert.equals(before, #mapBox.calls)
 	end)
+
+	local function searchBox()
+		for _, f in ipairs(ctx.frames) do
+			if f.template == "SearchBoxTemplate" then
+				return f
+			end
+		end
+	end
+
+	local function search(text)
+		local box = searchBox()
+		box:SetText(text)
+		box.scripts.OnTextChanged(box)
+	end
+
+	it("search finds no hidden names", function()
+		ns.Overview.Toggle()
+		local _, questBox = boxes()
+		search("a")
+		assert.same({}, questBox.data)
+	end)
+
+	it("search lists matches from all maps under a map header", function()
+		LoreCompletionDB.showNames = true
+		ns.Overview.Toggle()
+		local _, questBox = boxes()
+		search("  a ")
+		assert.equals(2, #questBox.data)
+		assert.equals("area", questBox.data[1].kind)
+		assert.equals("Durotar", questBox.data[1].title)
+		assert.equals("A", questBox.data[2].text)
+	end)
+
+	it("clearing the search restores the selected map", function()
+		LoreCompletionDB.showNames = true
+		ns.Overview.OpenMap(10)
+		local _, questBox = boxes()
+		search("b")
+		assert.equals(2, #questBox.data)
+		search("")
+		assert.equals(2, #questBox.data)
+		assert.equals("quest", questBox.data[1].kind)
+	end)
 end)

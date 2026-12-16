@@ -8,8 +8,9 @@ local ROW_HEIGHT = 22
 local CHAIN_INDENT = 14
 local TAG_COLOR = "|cff69ccf0"
 
-local frame, mapBox, questBox, messageText, hintText, namesCheck
+local frame, mapBox, questBox, messageText, hintText, namesCheck, searchBox
 local selectedMap
+local query = ""
 
 local function newScroll(parent, anchor, x1, y1, relPoint, x2, y2, rowInit)
 	local box = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
@@ -151,6 +152,17 @@ local function rebuild()
 		mapBox:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
 	end
 	local quests = {}
+	local searching = query:match("%S") ~= nil
+	if searching and not message then
+		local player = ns.QuestLevel.Player(ns.env, ns.playerLevel)
+		quests = ns.OverviewModel.Search(ns.env, index, state, query, LoreCompletionDB.showNames, player)
+		ns.GiverModel.Annotate(ns.givers, quests, LoreCompletionCharDB.pinned)
+		hintText:SetText(ns.L["No quests found"])
+		setShown(hintText, #quests == 0)
+		questBox:SetDataProvider(CreateDataProvider(quests), ScrollBoxConstants.RetainScrollPosition)
+		return
+	end
+	hintText:SetText(ns.L["Select a map"])
 	if selectedMap then
 		local player = ns.QuestLevel.Player(ns.env, ns.playerLevel)
 		quests = ns.OverviewModel.QuestGroups(ns.env, index, state, selectedMap, LoreCompletionDB.showNames, player)
@@ -210,6 +222,19 @@ local function ensureFrame()
 	hintText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
 	hintText:SetPoint("CENTER", questBox, "CENTER")
 	hintText:SetText(ns.L["Select a map"])
+
+	searchBox = CreateFrame("EditBox", nil, frame, "SearchBoxTemplate")
+	searchBox:SetSize(180, 22)
+	searchBox:SetPoint("TOPRIGHT", -16, -32)
+	searchBox:SetAutoFocus(false)
+	searchBox:SetFontObject("GameFontHighlight")
+	searchBox.Instructions:SetFontObject("GameFontDisable")
+	searchBox.Instructions:SetText(ns.L["Search quests"])
+	-- HookScript keeps the template handler that hides the placeholder and shows the clear button.
+	searchBox:HookScript("OnTextChanged", function(self)
+		query = self:GetText() or ""
+		ns.Overview.Rebuild()
+	end)
 
 	namesCheck = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
 	namesCheck:SetPoint("TOPLEFT", 316, -34)
