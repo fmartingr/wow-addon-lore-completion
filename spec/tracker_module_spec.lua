@@ -13,7 +13,7 @@ describe("TrackerModule", function()
 			[1] = { name = "A", zoneOrSort = 1 },
 			[2] = { name = "B", zoneOrSort = 1 },
 		}, { areaToMap = { [1] = 10 } })
-		globals.LibQuestieDB, globals.QuestDB = lib, lib.Quest
+		globals.GetLibQuestieDB = lib.GetLibQuestieDB
 		globals.C_Map = {
 			GetBestMapForUnit = function()
 				return 10
@@ -182,15 +182,15 @@ describe("TrackerModule", function()
 		assert.equals(5, dirty)
 	end)
 
-	it("does not register when QuestieDB fails", function()
+	it("does not register when QuestieDB refuses the contract", function()
 		boot(function(globals)
-			globals.LibQuestieDB.RequireContract = function()
-				return false, "nope"
+			globals.GetLibQuestieDB = function()
+				return nil, "refused"
 			end
 		end)
 		assert.is_nil(ns.trackerFrame)
 		assert.same({}, rec.containerCalls)
 		assert.is_true(ns.disabled)
-		assert.equals(1, #ctx.printed)
+		assert.equals(0, #ctx.printed)
 	end)
 end)

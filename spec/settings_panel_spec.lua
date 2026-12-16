@@ -9,7 +9,7 @@ describe("SettingsPanel", function()
 		local globals
 		globals, rec = blizzard()
 		local lib = fake({})
-		globals.LibQuestieDB, globals.QuestDB = lib, lib.Quest
+		globals.GetLibQuestieDB = lib.GetLibQuestieDB
 		ns, ctx = loader.load(tocPaths(), globals)
 		loader.G.LoreCompletionDB, loader.G.LoreCompletionCharDB = nil, nil
 		ctx.frames[1]:Fire("ADDON_LOADED", "LoreCompletion")

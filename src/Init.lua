@@ -1,16 +1,33 @@
 local addonName, ns = ...
 
-ns.CONTRACT = 4
+ns.CONTRACT = 6
+-- A QuestieDB without GetLibQuestieDB is older than contract 6. Contract 4 is the oldest with Enum.classKeys.
+ns.LEGACY_CONTRACT = 4
 ns.onReady = ns.onReady or {}
 ns.Init = {}
 
+-- Reads the LibQuestieDB global only when GetLibQuestieDB is missing, because QuestieDB names
+-- each addon that reads the global in chat. A nil library with a nil message means that
+-- QuestieDB refused the contract and already told the player why, so its second return is dropped.
+function ns.Init.Library(globals)
+	if globals.GetLibQuestieDB then
+		local lib = globals.GetLibQuestieDB(ns.CONTRACT, addonName)
+		return lib
+	end
+	local lib = globals.LibQuestieDB
+	if not lib then
+		return nil, ns.L["LoreCompletion: QuestieDB not found"]
+	end
+	local ok, message = lib.RequireContract(ns.LEGACY_CONTRACT, addonName)
+	if not ok then
+		return nil, "LoreCompletion: " .. tostring(message)
+	end
+	return lib
+end
+
 function ns.Init.Check(env)
 	if not env.LibQuestieDB then
-		return false, ns.L["LoreCompletion: QuestieDB not found"]
-	end
-	local ok, message = env.LibQuestieDB.RequireContract(ns.CONTRACT)
-	if not ok then
-		return false, "LoreCompletion: " .. tostring(message)
+		return false, env.libraryMessage
 	end
 	return true
 end
@@ -34,7 +51,9 @@ function ns.Init.OnLoad(env)
 	local ok, message = ns.Init.Check(env)
 	if not ok then
 		ns.disabled = true
-		env.print(message)
+		if message then
+			env.print(message)
+		end
 		return
 	end
 	LoreCompletionDB = ns.Init.ApplyDefaults(
@@ -48,12 +67,14 @@ function ns.Init.OnLoad(env)
 	end
 end
 
-function ns.Init.BuildEnv()
+function ns.Init.BuildEnv(globals)
+	local lib, message = ns.Init.Library(globals)
 	return {
-		LibQuestieDB = LibQuestieDB,
-		QuestDB = QuestDB,
-		NpcDB = NpcDB,
-		ObjectDB = ObjectDB,
+		LibQuestieDB = lib,
+		libraryMessage = message,
+		QuestDB = lib and lib.Quest,
+		NpcDB = lib and lib.Npc,
+		ObjectDB = lib and lib.Object,
 		C_Map = C_Map,
 		C_QuestLog = C_QuestLog,
 		UnitFactionGroup = UnitFactionGroup,
@@ -75,5 +96,5 @@ frame:SetScript("OnEvent", function(self, _, arg1)
 		return
 	end
 	self:UnregisterEvent("ADDON_LOADED")
-	ns.Init.OnLoad(ns.Init.BuildEnv())
+	ns.Init.OnLoad(ns.Init.BuildEnv(_G))
 end)
