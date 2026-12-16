@@ -1,6 +1,8 @@
 local _, ns = ...
 
 local ES = {
+	["Search quests"] = "Buscar misiones",
+	["No quests found"] = "No se encontraron misiones",
 	["Show names"] = "Mostrar nombres",
 	["Select a map"] = "Selecciona un mapa",
 	["Show tracker module"] = "Mostrar módulo en el rastreador",
@@ -31,6 +33,8 @@ local ES = {
 
 -- Machine translated. Corrections are welcome.
 local deDE = {
+	["Search quests"] = "Quests suchen",
+	["No quests found"] = "Keine Quests gefunden",
 	["Show names"] = "Namen anzeigen",
 	["Select a map"] = "Wähle eine Karte",
 	["Show tracker module"] = "Verfolgungsmodul anzeigen",
@@ -61,6 +65,8 @@ local deDE = {
 
 -- Machine translated. Corrections are welcome.
 local frFR = {
+	["Search quests"] = "Rechercher des quêtes",
+	["No quests found"] = "Aucune quête trouvée",
 	["Show names"] = "Afficher les noms",
 	["Select a map"] = "Sélectionnez une carte",
 	["Show tracker module"] = "Afficher le module dans le suivi",
@@ -91,6 +97,8 @@ local frFR = {
 
 -- Machine translated. Corrections are welcome.
 local itIT = {
+	["Search quests"] = "Cerca missioni",
+	["No quests found"] = "Nessuna missione trovata",
 	["Show names"] = "Mostra i nomi",
 	["Select a map"] = "Seleziona una mappa",
 	["Show tracker module"] = "Mostra il modulo nel tracciamento",
@@ -121,6 +129,8 @@ local itIT = {
 
 -- Machine translated. Corrections are welcome.
 local ptBR = {
+	["Search quests"] = "Buscar missões",
+	["No quests found"] = "Nenhuma missão encontrada",
 	["Show names"] = "Mostrar nomes",
 	["Select a map"] = "Selecione um mapa",
 	["Show tracker module"] = "Mostrar módulo no rastreador",

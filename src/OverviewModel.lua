@@ -222,6 +222,56 @@ function ns.OverviewModel.Quests(index, state, uiMapID, showNames, player)
 	return out
 end
 
+local MAX_SEARCH_ROWS = 300
+
+-- A quest name matches only when the list shows it, so a search cannot reveal a hidden name.
+-- Results are grouped by map. Each map header carries the number of matches.
+function ns.OverviewModel.Search(env, index, state, query, showNames, player)
+	local needle = (query or ""):lower():match("^%s*(.-)%s*$")
+	if needle == "" then
+		return {}
+	end
+	local found = {}
+	for _, uiMapID in ipairs(index:Maps()) do
+		local matches
+		for _, quest in ipairs(index:QuestsOn(uiMapID)) do
+			local row = newRow(quest, state, showNames, player)
+			if row.text ~= "???" and row.name:lower():find(needle, 1, true) then
+				matches = matches or {}
+				row.depth = 0
+				row.kind = "quest"
+				row.pre, row.children = nil, nil
+				table.insert(matches, row)
+			end
+		end
+		if matches then
+			table.sort(matches, byName)
+			table.insert(
+				found,
+				{ title = mapName(env, index, uiMapID, env.C_Map.GetMapInfo(uiMapID)), quests = matches }
+			)
+		end
+	end
+	table.sort(found, function(a, b)
+		return a.title:lower() < b.title:lower()
+	end)
+	local rows = {}
+	for _, group in ipairs(found) do
+		local done = 0
+		for _, quest in ipairs(group.quests) do
+			done = done + (quest.done and 1 or 0)
+		end
+		table.insert(rows, { kind = "area", title = group.title, done = done, total = #group.quests })
+		for _, quest in ipairs(group.quests) do
+			if #rows >= MAX_SEARCH_ROWS then
+				return rows
+			end
+			table.insert(rows, quest)
+		end
+	end
+	return rows
+end
+
 function ns.OverviewModel.Message(index)
 	index:Build()
 	if index.error == "zonedata" then

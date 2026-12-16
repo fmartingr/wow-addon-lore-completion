@@ -24,6 +24,10 @@ local function newFrame(ctx, frameType, name, parent, template)
 		self.scripts[kind] = fn
 		table.insert(self.calls, { "SetScript", kind })
 	end
+	function frame:HookScript(kind, fn)
+		self.scripts[kind] = fn
+		table.insert(self.calls, { "HookScript", kind })
+	end
 	function frame:Fire(event, ...)
 		return self.scripts.OnEvent(self, event, ...)
 	end
@@ -47,6 +51,12 @@ local function newFrame(ctx, frameType, name, parent, template)
 	function frame:GetChecked()
 		return self.checked
 	end
+	function frame:SetText(value)
+		self.text = value
+	end
+	function frame:GetText()
+		return self.text or ""
+	end
 	function frame:SetDataProvider(provider)
 		self.data = provider.data
 		table.insert(self.calls, { "SetDataProvider" })
@@ -62,6 +72,9 @@ local function newFrame(ctx, frameType, name, parent, template)
 			end
 		end,
 	})
+	if template == "SearchBoxTemplate" then
+		frame.Instructions = newFrame(ctx, "FontString", nil, frame)
+	end
 	table.insert(ctx.frames, frame)
 	return frame
 end
