@@ -15,6 +15,7 @@ local PATHS = {
 	"src/ZoneMemory.lua",
 	"src/OverviewModel.lua",
 	"src/GiverModel.lua",
+	"src/DaylightSkin.lua",
 	"src/OverviewWindow.lua",
 }
 
@@ -206,5 +207,79 @@ describe("OverviewWindow", function()
 		search("")
 		assert.equals(2, #questBox.data)
 		assert.equals("quest", questBox.data[1].kind)
+	end)
+
+	describe("with DaylightUI", function()
+		local api
+		before_each(function()
+			api = { major = 1, minor = 29, calls = {} }
+			local function widget(kind)
+				return function(parent)
+					local f = ctx.globals.CreateFrame("Frame", nil, parent)
+					f.kind = kind
+					f.SetOn = function(value)
+						f.on = value
+					end
+					table.insert(api.calls, kind)
+					return f
+				end
+			end
+			api.Skin = function(f)
+				f.skinned = true
+			end
+			api.Text = widget("Text")
+			api.Close = widget("Close")
+			api.Input = function(parent, opts)
+				local f = widget("Input")(parent)
+				f.opts = opts
+				return f
+			end
+			api.Switch = widget("Switch")
+			api.Colors = function()
+				return { TEXT = { 1, 1, 1 }, VALUE = { 1, 0.8, 0 }, OFF = { 0.5, 0.5, 0.5 } }
+			end
+			api.Accent = function()
+				return 0.2, 0.4, 0.8
+			end
+			api.Font = function()
+				return "font.ttf"
+			end
+			ctx.globals.DaylightUI = { API = api }
+			loader.G.DaylightUI = ctx.globals.DaylightUI
+		end)
+		after_each(function()
+			loader.G.DaylightUI = nil
+		end)
+
+		it("skins the window and builds the controls with the DaylightUI kit", function()
+			ns.Overview.Toggle()
+			assert.is_true(overview().skinned)
+			assert.is_nil(overview().template)
+			assert.is_nil(searchBox())
+			assert.same({ "Text", "Close", "Input", "Switch", "Text" }, api.calls)
+		end)
+
+		it("search and the names switch still drive the list", function()
+			LoreCompletionDB.showNames = true
+			ns.Overview.Toggle()
+			local _, questBox = boxes()
+			local input
+			local switch
+			for _, f in ipairs(ctx.frames) do
+				input = f.kind == "Input" and f or input
+				switch = f.kind == "Switch" and f or switch
+			end
+			input.opts.onChange("a")
+			assert.equals("A", questBox.data[2].text)
+			switch.scripts.OnClick(switch)
+			assert.is_false(loader.G.LoreCompletionDB.showNames)
+			assert.is_false(switch.on)
+		end)
+
+		it("uses the Blizzard window when the API is older than minor 18", function()
+			api.minor = 17
+			ns.Overview.Toggle()
+			assert.equals("ButtonFrameTemplate", overview().template)
+		end)
 	end)
 end)

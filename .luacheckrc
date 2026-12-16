@@ -5,6 +5,7 @@ exclude_files = { ".luarocks", "spec/helpers/*_fake.lua" }
 globals = { "LoreCompletionDB", "LoreCompletionCharDB", "SLASH_LORECOMPLETION1", "SlashCmdList" }
 read_globals = {
 	"Memories",
+	"DaylightUI",
 	"CreateFrame",
 	"GetLocale",
 	"C_Map",
