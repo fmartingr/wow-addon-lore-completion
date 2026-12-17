@@ -8,6 +8,7 @@ local ROW_HEIGHT = 22
 local CHAIN_INDENT = 14
 local TAG_COLOR = "|cff69ccf0"
 
+local skin
 local frame, mapBox, questBox, messageText, hintText, namesCheck, searchBox
 local selectedMap
 local query = ""
@@ -49,7 +50,11 @@ local function ensureRow(button)
 	button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	button.label:SetJustifyH("LEFT")
 	button.label:SetWordWrap(false)
-	button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+	if skin then
+		ns.Daylight.StyleRow(skin, button)
+	else
+		button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+	end
 end
 
 local function setShown(region, shown)
@@ -62,7 +67,12 @@ end
 
 -- The label is anchored on both sides, so a long name is cut at the count text and never overflows the row.
 local function layoutRow(button, opts)
-	button.label:SetFontObject(opts.header and "GameFontNormal" or "GameFontHighlight")
+	if skin then
+		ns.Daylight.StyleLabel(skin, button.label, opts.header)
+		ns.Daylight.StyleText(skin, button.count, "TEXT")
+	else
+		button.label:SetFontObject(opts.header and "GameFontNormal" or "GameFontHighlight")
+	end
 	button.label:ClearAllPoints()
 	button.label:SetPoint("LEFT", opts.indent, 0)
 	button.label:SetPoint("RIGHT", button.count, "LEFT", -6, 0)
@@ -195,33 +205,22 @@ local function setPortrait(target)
 	end
 end
 
-local function ensureFrame()
-	if frame then
-		return
-	end
+local function onSearchChanged(text)
+	query = text or ""
+	ns.Overview.Rebuild()
+end
+
+local function onNamesClicked(checked)
+	LoreCompletionDB.showNames = checked and true or false
+	ns.Overview.Rebuild()
+end
+
+local function buildBlizzardChrome()
 	frame = CreateFrame("Frame", "LoreCompletionOverview", UIParent, "ButtonFrameTemplate")
 	frame:SetSize(720, 480)
 	frame:SetPoint("CENTER")
-	frame:SetMovable(true)
-	frame:EnableMouse(true)
-	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", frame.StartMoving)
-	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
 	frame:SetTitle("LoreCompletion")
 	setPortrait(frame)
-	tinsert(UISpecialFrames, "LoreCompletionOverview")
-
-	-- The Inset is the dark content panel of the template; its border sits below the scroll boxes.
-	local inset = frame.Inset or frame
-	mapBox = newScroll(frame, inset, 6, -6, "BOTTOMLEFT", 284, 6, initMapRow)
-	questBox = newScroll(frame, inset, 314, -6, "BOTTOMRIGHT", -24, 6, initQuestRow)
-
-	messageText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	messageText:SetPoint("TOPLEFT", 12, -70)
-
-	hintText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-	hintText:SetPoint("CENTER", questBox, "CENTER")
-	hintText:SetText(ns.L["Select a map"])
 
 	searchBox = CreateFrame("EditBox", nil, frame, "SearchBoxTemplate")
 	searchBox:SetSize(180, 22)
@@ -232,8 +231,7 @@ local function ensureFrame()
 	searchBox.Instructions:SetText(ns.L["Search quests"])
 	-- HookScript keeps the template handler that hides the placeholder and shows the clear button.
 	searchBox:HookScript("OnTextChanged", function(self)
-		query = self:GetText() or ""
-		ns.Overview.Rebuild()
+		onSearchChanged(self:GetText())
 	end)
 
 	namesCheck = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
@@ -241,14 +239,59 @@ local function ensureFrame()
 	namesCheck.text = namesCheck:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	namesCheck.text:SetPoint("LEFT", namesCheck, "RIGHT", 2, 0)
 	namesCheck.text:SetText(ns.L["Show names"])
-	namesCheck:SetChecked(LoreCompletionDB.showNames)
 	namesCheck:SetScript("OnClick", function(self)
-		LoreCompletionDB.showNames = self:GetChecked() and true or false
-		ns.Overview.Rebuild()
+		onNamesClicked(self:GetChecked())
 	end)
+	namesCheck.Sync = function()
+		namesCheck:SetChecked(LoreCompletionDB.showNames)
+	end
+	return frame.Inset or frame
+end
+
+local function buildDaylightChrome()
+	frame = ns.Daylight.CreateWindow(skin, "LoreCompletionOverview", "LoreCompletion")
+	searchBox = ns.Daylight.CreateSearch(skin, frame, ns.L["Search quests"], onSearchChanged)
+	namesCheck = ns.Daylight.CreateSwitch(skin, frame, ns.L["Show names"])
+	namesCheck:SetScript("OnClick", function()
+		onNamesClicked(not LoreCompletionDB.showNames)
+		namesCheck.Sync()
+	end)
+	namesCheck.Sync = function()
+		namesCheck.SetOn(LoreCompletionDB.showNames and true or false)
+	end
+	return frame.content
+end
+
+local function ensureFrame()
+	if frame then
+		return
+	end
+	skin = ns.Daylight.Api()
+	local inset = skin and buildDaylightChrome() or buildBlizzardChrome()
+	frame:SetMovable(true)
+	frame:EnableMouse(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", frame.StartMoving)
+	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+	tinsert(UISpecialFrames, "LoreCompletionOverview")
+
+	mapBox =
+		newScroll(frame, inset, skin and 0 or 6, skin and 0 or -6, "BOTTOMLEFT", skin and 278 or 284, 6, initMapRow)
+	questBox = newScroll(frame, inset, skin and 308 or 314, skin and 0 or -6, "BOTTOMRIGHT", -24, 6, initQuestRow)
+
+	messageText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	messageText:SetPoint("TOPLEFT", 12, -70)
+
+	hintText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+	hintText:SetPoint("CENTER", questBox, "CENTER")
+	hintText:SetText(ns.L["Select a map"])
+	if skin then
+		ns.Daylight.StyleText(skin, messageText, "VALUE")
+		ns.Daylight.StyleText(skin, hintText, "OFF")
+	end
 
 	frame:SetScript("OnShow", function()
-		namesCheck:SetChecked(LoreCompletionDB.showNames)
+		namesCheck.Sync()
 		rebuild()
 	end)
 	-- ButtonFrameTemplate frames start shown, so the first Toggle would hide them.
